@@ -1,0 +1,41 @@
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap');
+@import "tailwindcss";
+
+:root {
+  --bg: #0f0e0c;
+  --bg-card: #1a1916;
+  --bg-elevated: #242220;
+  --border: #2e2c29;
+  --border-light: #3d3b37;
+  --text-primary: #f5f0e8;
+  --text-secondary: #9e9890;
+  --text-muted: #5c5a55;
+  --accent: #d4a843;
+  --accent-dim: #a07c2a;
+  --accent-glow: rgba(212, 168, 67, 0.15);
+}
+
+* { box-sizing: border-box; }
+
+html {
+  background-color: var(--bg);
+  color: var(--text-primary);
+  font-family: 'DM Mono', monospace;
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--bg);
+  background-image: 
+    radial-gradient(ellipse at 20% 10%, rgba(139, 94, 60, 0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(212, 168, 67, 0.04) 0%, transparent 50%);
+}
+
+h1, h2, h3, h4 { font-family: 'Syne', sans-serif; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in { animation: fadeIn 0.3s ease forwards; }

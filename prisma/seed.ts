@@ -43,6 +43,10 @@ const ITEMS = [
 async function main() {
   console.log('🌱 Seeding database...')
 
+  // Reset all inventory quantities to 0
+  await prisma.inventory.updateMany({ data: { quantity: 0 } })
+  console.log('✅ Reset all inventory quantities to 0')
+
   for (const name of BREAKROOMS) {
     await prisma.breakroom.upsert({
       where: { name },
@@ -50,16 +54,17 @@ async function main() {
       create: { name },
     })
   }
-  console.log(`✅ Created ${BREAKROOMS.length} breakrooms`)
+  console.log('✅ Created/verified 7 breakrooms')
 
-  for (const item of ITEMS) {
+  for (let i = 0; i < ITEMS.length; i++) {
+    const item = ITEMS[i]
     await prisma.inventoryItem.upsert({
-      where: { id: ITEMS.indexOf(item) + 1 },
+      where: { id: i + 1 },
       update: { name: item.name, category: item.category },
       create: { name: item.name, category: item.category },
     })
   }
-  console.log(`✅ Created ${ITEMS.length} inventory items`)
+  console.log('✅ Created/verified ' + ITEMS.length + ' inventory items')
 
   const breakrooms = await prisma.breakroom.findMany()
   const items = await prisma.inventoryItem.findMany()
@@ -73,7 +78,7 @@ async function main() {
       })
     }
   }
-  console.log(`✅ Created ${breakrooms.length * items.length} inventory records`)
+  console.log('✅ Created/verified ' + (breakrooms.length * items.length) + ' inventory records')
   console.log('🎉 Seed complete!')
 }
 

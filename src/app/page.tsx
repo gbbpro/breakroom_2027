@@ -6,8 +6,8 @@ const CATEGORIES = ['Coffee', 'Supplies', 'Sweeteners', 'Tea', 'Creamer']
 const CATEGORY_ICONS: Record<string, string> = {
   Coffee: '☕', Supplies: '🍽️', Sweeteners: '🍬', Tea: '🫖', Creamer: '🥛',
 }
-const BREAKROOMS = ['BR1','BR2','BR3','BR4','BR5','BR6','BR7']
 
+type Breakroom = { id: number; name: string }
 type ItemTotal = {
   id: number
   name: string
@@ -18,13 +18,19 @@ type ItemTotal = {
 
 export default function Dashboard() {
   const [data, setData] = useState<ItemTotal[]>([])
+  const [breakrooms, setBreakrooms] = useState<Breakroom[]>([])
   const [loading, setLoading] = useState(true)
   const [activeCategory, setActiveCategory] = useState('All')
 
   useEffect(() => {
-    fetch('/api/inventory/totals')
-      .then(r => r.json())
-      .then(d => { setData(d); setLoading(false) })
+    Promise.all([
+      fetch('/api/inventory/totals').then(r => r.json()),
+      fetch('/api/breakrooms').then(r => r.json()),
+    ]).then(([totals, brs]) => {
+      setData(totals)
+      setBreakrooms(brs)
+      setLoading(false)
+    })
   }, [])
 
   const categories = ['All', ...CATEGORIES]
@@ -38,20 +44,21 @@ export default function Dashboard() {
           Inventory <span style={{ color: '#d4a843' }}>Overview</span>
         </h1>
         <p style={{ color: '#9e9890', marginTop: '0.25rem', fontFamily: 'DM Mono, monospace', fontSize: '0.8rem' }}>
-          Total counts across all 7 breakrooms
+          Total counts across all {breakrooms.length} breakrooms
         </p>
       </div>
 
       {/* Quick links */}
       <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '2rem', flexWrap: 'wrap' }}>
-        {[1,2,3,4,5,6,7].map(n => (
-          <Link key={n} href={`/breakroom/${n}`} style={{ textDecoration: 'none' }}>
+        {breakrooms.map(br => (
+          <Link key={br.id} href={`/breakroom/${br.id}`} style={{ textDecoration: 'none' }}>
             <div style={{
               background: '#1a1916', border: '1px solid #3d3b37', borderRadius: '10px',
-              padding: '0.75rem 1.25rem', cursor: 'pointer', transition: 'all 0.15s',
+              padding: '0.75rem 1.25rem', cursor: 'pointer',
               color: '#f5f0e8', fontFamily: 'Syne, sans-serif', fontWeight: 600, fontSize: '0.85rem',
+              transition: 'all 0.15s',
             }}>
-              Breakroom {n} →
+              {br.name} →
             </div>
           </Link>
         ))}
@@ -79,14 +86,14 @@ export default function Dashboard() {
           Loading inventory...
         </div>
       ) : (
-        <div style={{ background: '#1a1916', border: '1px solid #2e2c29', borderRadius: '12px', overflow: 'hidden' }}>
+        <div style={{ background: '#1a1916', border: '1px solid #2e2c29', borderRadius: '12px', overflow: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid #2e2c29' }}>
                 <th style={thStyle}>Item</th>
                 <th style={thStyle}>Category</th>
-                {BREAKROOMS.map(br => (
-                  <th key={br} style={{ ...thStyle, textAlign: 'center' }}>{br}</th>
+                {breakrooms.map(br => (
+                  <th key={br.id} style={{ ...thStyle, textAlign: 'center' }}>{br.name}</th>
                 ))}
                 <th style={{ ...thStyle, textAlign: 'center', color: '#d4a843' }}>Total</th>
               </tr>
@@ -130,9 +137,11 @@ const thStyle: React.CSSProperties = {
   padding: '0.85rem 1rem', textAlign: 'left',
   fontFamily: 'Syne, sans-serif', fontSize: '0.7rem', fontWeight: 700,
   letterSpacing: '0.08em', textTransform: 'uppercase', color: '#5c5a55',
+  whiteSpace: 'nowrap',
 }
 
 const tdStyle: React.CSSProperties = {
   padding: '0.75rem 1rem',
   fontFamily: 'DM Mono, monospace', fontSize: '0.85rem', color: '#f5f0e8',
+  whiteSpace: 'nowrap',
 }

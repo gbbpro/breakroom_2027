@@ -1,9 +1,19 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useEffect, useState } from 'react'
+
+type Breakroom = { id: number; name: string }
 
 export default function NavBar() {
   const pathname = usePathname()
+  const [breakrooms, setBreakrooms] = useState<Breakroom[]>([])
+
+  useEffect(() => {
+    fetch('/api/breakrooms')
+      .then(r => r.json())
+      .then(setBreakrooms)
+  }, [])
 
   return (
     <nav style={{
@@ -18,21 +28,34 @@ export default function NavBar() {
           breakroom<span style={{ color: '#f5f0e8' }}>INV</span>
         </span>
       </Link>
-      <div style={{ display: 'flex', gap: '0.5rem' }}>
-        {[1,2,3,4,5,6,7].map(n => (
-          <Link key={n} href={`/breakroom/${n}`} style={{ textDecoration: 'none' }}>
+      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+        {breakrooms.map(br => (
+          <Link key={br.id} href={`/breakroom/${br.id}`} style={{ textDecoration: 'none' }}>
             <span style={{
-              fontFamily: 'DM Mono, monospace', fontSize: '0.75rem',
+              fontFamily: 'DM Mono, monospace', fontSize: '0.72rem',
               padding: '0.35rem 0.7rem', borderRadius: '6px',
-              border: `1px solid ${pathname === `/breakroom/${n}` ? '#d4a843' : '#3d3b37'}`,
-              color: pathname === `/breakroom/${n}` ? '#d4a843' : '#9e9890',
-              background: pathname === `/breakroom/${n}` ? 'rgba(212,168,67,0.1)' : 'transparent',
-              display: 'inline-block',
+              border: `1px solid ${pathname === `/breakroom/${br.id}` ? '#d4a843' : '#3d3b37'}`,
+              color: pathname === `/breakroom/${br.id}` ? '#d4a843' : '#9e9890',
+              background: pathname === `/breakroom/${br.id}` ? 'rgba(212,168,67,0.1)' : 'transparent',
+              display: 'inline-block', whiteSpace: 'nowrap',
             }}>
-              BR{n}
+              {br.name}
             </span>
           </Link>
         ))}
+        <Link href="/admin" style={{ textDecoration: 'none', marginLeft: '0.5rem' }}>
+          <span style={{
+            fontFamily: 'Syne, sans-serif', fontWeight: 700, fontSize: '0.7rem',
+            letterSpacing: '0.08em', textTransform: 'uppercase',
+            padding: '0.35rem 0.8rem', borderRadius: '6px',
+            border: `1px solid ${pathname === '/admin' ? '#d4a843' : '#3d3b37'}`,
+            color: pathname === '/admin' ? '#d4a843' : '#5c5a55',
+            background: pathname === '/admin' ? 'rgba(212,168,67,0.1)' : 'transparent',
+            display: 'inline-block',
+          }}>
+            ⚙ Admin
+          </span>
+        </Link>
       </div>
     </nav>
   )

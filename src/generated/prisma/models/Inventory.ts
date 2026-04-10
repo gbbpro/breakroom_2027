@@ -226,7 +226,7 @@ export type InventoryWhereInput = {
   id?: Prisma.IntFilter<"Inventory"> | number
   breakroomId?: Prisma.IntFilter<"Inventory"> | number
   itemId?: Prisma.IntFilter<"Inventory"> | number
-  quantity?: Prisma.IntFilter<"Inventory"> | number
+  quantity?: Prisma.FloatFilter<"Inventory"> | number
   updatedAt?: Prisma.DateTimeFilter<"Inventory"> | Date | string
   breakroom?: Prisma.XOR<Prisma.BreakroomScalarRelationFilter, Prisma.BreakroomWhereInput>
   item?: Prisma.XOR<Prisma.InventoryItemScalarRelationFilter, Prisma.InventoryItemWhereInput>
@@ -250,7 +250,7 @@ export type InventoryWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.InventoryWhereInput | Prisma.InventoryWhereInput[]
   breakroomId?: Prisma.IntFilter<"Inventory"> | number
   itemId?: Prisma.IntFilter<"Inventory"> | number
-  quantity?: Prisma.IntFilter<"Inventory"> | number
+  quantity?: Prisma.FloatFilter<"Inventory"> | number
   updatedAt?: Prisma.DateTimeFilter<"Inventory"> | Date | string
   breakroom?: Prisma.XOR<Prisma.BreakroomScalarRelationFilter, Prisma.BreakroomWhereInput>
   item?: Prisma.XOR<Prisma.InventoryItemScalarRelationFilter, Prisma.InventoryItemWhereInput>
@@ -276,7 +276,7 @@ export type InventoryScalarWhereWithAggregatesInput = {
   id?: Prisma.IntWithAggregatesFilter<"Inventory"> | number
   breakroomId?: Prisma.IntWithAggregatesFilter<"Inventory"> | number
   itemId?: Prisma.IntWithAggregatesFilter<"Inventory"> | number
-  quantity?: Prisma.IntWithAggregatesFilter<"Inventory"> | number
+  quantity?: Prisma.FloatWithAggregatesFilter<"Inventory"> | number
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Inventory"> | Date | string
 }
 
@@ -296,7 +296,7 @@ export type InventoryUncheckedCreateInput = {
 }
 
 export type InventoryUpdateInput = {
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  quantity?: Prisma.FloatFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   breakroom?: Prisma.BreakroomUpdateOneRequiredWithoutInventoryNestedInput
   item?: Prisma.InventoryItemUpdateOneRequiredWithoutInventoryNestedInput
@@ -306,7 +306,7 @@ export type InventoryUncheckedUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   breakroomId?: Prisma.IntFieldUpdateOperationsInput | number
   itemId?: Prisma.IntFieldUpdateOperationsInput | number
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  quantity?: Prisma.FloatFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -319,7 +319,7 @@ export type InventoryCreateManyInput = {
 }
 
 export type InventoryUpdateManyMutationInput = {
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  quantity?: Prisma.FloatFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -327,7 +327,7 @@ export type InventoryUncheckedUpdateManyInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   breakroomId?: Prisma.IntFieldUpdateOperationsInput | number
   itemId?: Prisma.IntFieldUpdateOperationsInput | number
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  quantity?: Prisma.FloatFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -468,6 +468,14 @@ export type InventoryUncheckedUpdateManyWithoutItemNestedInput = {
   deleteMany?: Prisma.InventoryScalarWhereInput | Prisma.InventoryScalarWhereInput[]
 }
 
+export type FloatFieldUpdateOperationsInput = {
+  set?: number
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
 export type InventoryCreateWithoutBreakroomInput = {
   quantity?: number
   updatedAt?: Date | string
@@ -514,7 +522,7 @@ export type InventoryScalarWhereInput = {
   id?: Prisma.IntFilter<"Inventory"> | number
   breakroomId?: Prisma.IntFilter<"Inventory"> | number
   itemId?: Prisma.IntFilter<"Inventory"> | number
-  quantity?: Prisma.IntFilter<"Inventory"> | number
+  quantity?: Prisma.FloatFilter<"Inventory"> | number
   updatedAt?: Prisma.DateTimeFilter<"Inventory"> | Date | string
 }
 
@@ -565,7 +573,7 @@ export type InventoryCreateManyBreakroomInput = {
 }
 
 export type InventoryUpdateWithoutBreakroomInput = {
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  quantity?: Prisma.FloatFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   item?: Prisma.InventoryItemUpdateOneRequiredWithoutInventoryNestedInput
 }
@@ -573,14 +581,14 @@ export type InventoryUpdateWithoutBreakroomInput = {
 export type InventoryUncheckedUpdateWithoutBreakroomInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   itemId?: Prisma.IntFieldUpdateOperationsInput | number
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  quantity?: Prisma.FloatFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type InventoryUncheckedUpdateManyWithoutBreakroomInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   itemId?: Prisma.IntFieldUpdateOperationsInput | number
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  quantity?: Prisma.FloatFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -592,7 +600,7 @@ export type InventoryCreateManyItemInput = {
 }
 
 export type InventoryUpdateWithoutItemInput = {
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  quantity?: Prisma.FloatFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   breakroom?: Prisma.BreakroomUpdateOneRequiredWithoutInventoryNestedInput
 }
@@ -600,14 +608,14 @@ export type InventoryUpdateWithoutItemInput = {
 export type InventoryUncheckedUpdateWithoutItemInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   breakroomId?: Prisma.IntFieldUpdateOperationsInput | number
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  quantity?: Prisma.FloatFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type InventoryUncheckedUpdateManyWithoutItemInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   breakroomId?: Prisma.IntFieldUpdateOperationsInput | number
-  quantity?: Prisma.IntFieldUpdateOperationsInput | number
+  quantity?: Prisma.FloatFieldUpdateOperationsInput | number
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -1105,7 +1113,7 @@ export interface InventoryFieldRefs {
   readonly id: Prisma.FieldRef<"Inventory", 'Int'>
   readonly breakroomId: Prisma.FieldRef<"Inventory", 'Int'>
   readonly itemId: Prisma.FieldRef<"Inventory", 'Int'>
-  readonly quantity: Prisma.FieldRef<"Inventory", 'Int'>
+  readonly quantity: Prisma.FieldRef<"Inventory", 'Float'>
   readonly updatedAt: Prisma.FieldRef<"Inventory", 'DateTime'>
 }
     

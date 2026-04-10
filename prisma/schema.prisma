@@ -28,7 +28,7 @@ model Inventory {
   breakroomId Int
   item        InventoryItem @relation(fields: [itemId], references: [id])
   itemId      Int
-  quantity    Int           @default(0)
+  quantity    Float         @default(0)
   updatedAt   DateTime      @updatedAt
 
   @@unique([breakroomId, itemId])

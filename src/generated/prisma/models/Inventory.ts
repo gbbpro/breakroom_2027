@@ -468,14 +468,6 @@ export type InventoryUncheckedUpdateManyWithoutItemNestedInput = {
   deleteMany?: Prisma.InventoryScalarWhereInput | Prisma.InventoryScalarWhereInput[]
 }
 
-export type FloatFieldUpdateOperationsInput = {
-  set?: number
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 export type InventoryCreateWithoutBreakroomInput = {
   quantity?: number
   updatedAt?: Date | string

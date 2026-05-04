@@ -19,6 +19,7 @@ model InventoryItem {
   id        Int         @id @default(autoincrement())
   name      String
   category  String
+  par       Float       @default(0)
   inventory Inventory[]
 }
 

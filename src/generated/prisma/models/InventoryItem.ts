@@ -28,56 +28,66 @@ export type AggregateInventoryItem = {
 
 export type InventoryItemAvgAggregateOutputType = {
   id: number | null
+  par: number | null
 }
 
 export type InventoryItemSumAggregateOutputType = {
   id: number | null
+  par: number | null
 }
 
 export type InventoryItemMinAggregateOutputType = {
   id: number | null
   name: string | null
   category: string | null
+  par: number | null
 }
 
 export type InventoryItemMaxAggregateOutputType = {
   id: number | null
   name: string | null
   category: string | null
+  par: number | null
 }
 
 export type InventoryItemCountAggregateOutputType = {
   id: number
   name: number
   category: number
+  par: number
   _all: number
 }
 
 
 export type InventoryItemAvgAggregateInputType = {
   id?: true
+  par?: true
 }
 
 export type InventoryItemSumAggregateInputType = {
   id?: true
+  par?: true
 }
 
 export type InventoryItemMinAggregateInputType = {
   id?: true
   name?: true
   category?: true
+  par?: true
 }
 
 export type InventoryItemMaxAggregateInputType = {
   id?: true
   name?: true
   category?: true
+  par?: true
 }
 
 export type InventoryItemCountAggregateInputType = {
   id?: true
   name?: true
   category?: true
+  par?: true
   _all?: true
 }
 
@@ -171,6 +181,7 @@ export type InventoryItemGroupByOutputType = {
   id: number
   name: string
   category: string
+  par: number
   _count: InventoryItemCountAggregateOutputType | null
   _avg: InventoryItemAvgAggregateOutputType | null
   _sum: InventoryItemSumAggregateOutputType | null
@@ -200,6 +211,7 @@ export type InventoryItemWhereInput = {
   id?: Prisma.IntFilter<"InventoryItem"> | number
   name?: Prisma.StringFilter<"InventoryItem"> | string
   category?: Prisma.StringFilter<"InventoryItem"> | string
+  par?: Prisma.FloatFilter<"InventoryItem"> | number
   inventory?: Prisma.InventoryListRelationFilter
 }
 
@@ -207,6 +219,7 @@ export type InventoryItemOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   category?: Prisma.SortOrder
+  par?: Prisma.SortOrder
   inventory?: Prisma.InventoryOrderByRelationAggregateInput
 }
 
@@ -217,6 +230,7 @@ export type InventoryItemWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.InventoryItemWhereInput | Prisma.InventoryItemWhereInput[]
   name?: Prisma.StringFilter<"InventoryItem"> | string
   category?: Prisma.StringFilter<"InventoryItem"> | string
+  par?: Prisma.FloatFilter<"InventoryItem"> | number
   inventory?: Prisma.InventoryListRelationFilter
 }, "id">
 
@@ -224,6 +238,7 @@ export type InventoryItemOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   category?: Prisma.SortOrder
+  par?: Prisma.SortOrder
   _count?: Prisma.InventoryItemCountOrderByAggregateInput
   _avg?: Prisma.InventoryItemAvgOrderByAggregateInput
   _max?: Prisma.InventoryItemMaxOrderByAggregateInput
@@ -238,11 +253,13 @@ export type InventoryItemScalarWhereWithAggregatesInput = {
   id?: Prisma.IntWithAggregatesFilter<"InventoryItem"> | number
   name?: Prisma.StringWithAggregatesFilter<"InventoryItem"> | string
   category?: Prisma.StringWithAggregatesFilter<"InventoryItem"> | string
+  par?: Prisma.FloatWithAggregatesFilter<"InventoryItem"> | number
 }
 
 export type InventoryItemCreateInput = {
   name: string
   category: string
+  par?: number
   inventory?: Prisma.InventoryCreateNestedManyWithoutItemInput
 }
 
@@ -250,12 +267,14 @@ export type InventoryItemUncheckedCreateInput = {
   id?: number
   name: string
   category: string
+  par?: number
   inventory?: Prisma.InventoryUncheckedCreateNestedManyWithoutItemInput
 }
 
 export type InventoryItemUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
+  par?: Prisma.FloatFieldUpdateOperationsInput | number
   inventory?: Prisma.InventoryUpdateManyWithoutItemNestedInput
 }
 
@@ -263,6 +282,7 @@ export type InventoryItemUncheckedUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
+  par?: Prisma.FloatFieldUpdateOperationsInput | number
   inventory?: Prisma.InventoryUncheckedUpdateManyWithoutItemNestedInput
 }
 
@@ -270,48 +290,64 @@ export type InventoryItemCreateManyInput = {
   id?: number
   name: string
   category: string
+  par?: number
 }
 
 export type InventoryItemUpdateManyMutationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
+  par?: Prisma.FloatFieldUpdateOperationsInput | number
 }
 
 export type InventoryItemUncheckedUpdateManyInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
+  par?: Prisma.FloatFieldUpdateOperationsInput | number
 }
 
 export type InventoryItemCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   category?: Prisma.SortOrder
+  par?: Prisma.SortOrder
 }
 
 export type InventoryItemAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  par?: Prisma.SortOrder
 }
 
 export type InventoryItemMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   category?: Prisma.SortOrder
+  par?: Prisma.SortOrder
 }
 
 export type InventoryItemMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   category?: Prisma.SortOrder
+  par?: Prisma.SortOrder
 }
 
 export type InventoryItemSumOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  par?: Prisma.SortOrder
 }
 
 export type InventoryItemScalarRelationFilter = {
   is?: Prisma.InventoryItemWhereInput
   isNot?: Prisma.InventoryItemWhereInput
+}
+
+export type FloatFieldUpdateOperationsInput = {
+  set?: number
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
 }
 
 export type InventoryItemCreateNestedOneWithoutInventoryInput = {
@@ -331,12 +367,14 @@ export type InventoryItemUpdateOneRequiredWithoutInventoryNestedInput = {
 export type InventoryItemCreateWithoutInventoryInput = {
   name: string
   category: string
+  par?: number
 }
 
 export type InventoryItemUncheckedCreateWithoutInventoryInput = {
   id?: number
   name: string
   category: string
+  par?: number
 }
 
 export type InventoryItemCreateOrConnectWithoutInventoryInput = {
@@ -358,12 +396,14 @@ export type InventoryItemUpdateToOneWithWhereWithoutInventoryInput = {
 export type InventoryItemUpdateWithoutInventoryInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
+  par?: Prisma.FloatFieldUpdateOperationsInput | number
 }
 
 export type InventoryItemUncheckedUpdateWithoutInventoryInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
+  par?: Prisma.FloatFieldUpdateOperationsInput | number
 }
 
 
@@ -401,6 +441,7 @@ export type InventoryItemSelect<ExtArgs extends runtime.Types.Extensions.Interna
   id?: boolean
   name?: boolean
   category?: boolean
+  par?: boolean
   inventory?: boolean | Prisma.InventoryItem$inventoryArgs<ExtArgs>
   _count?: boolean | Prisma.InventoryItemCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["inventoryItem"]>
@@ -409,21 +450,24 @@ export type InventoryItemSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   id?: boolean
   name?: boolean
   category?: boolean
+  par?: boolean
 }, ExtArgs["result"]["inventoryItem"]>
 
 export type InventoryItemSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   name?: boolean
   category?: boolean
+  par?: boolean
 }, ExtArgs["result"]["inventoryItem"]>
 
 export type InventoryItemSelectScalar = {
   id?: boolean
   name?: boolean
   category?: boolean
+  par?: boolean
 }
 
-export type InventoryItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "category", ExtArgs["result"]["inventoryItem"]>
+export type InventoryItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "category" | "par", ExtArgs["result"]["inventoryItem"]>
 export type InventoryItemInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   inventory?: boolean | Prisma.InventoryItem$inventoryArgs<ExtArgs>
   _count?: boolean | Prisma.InventoryItemCountOutputTypeDefaultArgs<ExtArgs>
@@ -440,6 +484,7 @@ export type $InventoryItemPayload<ExtArgs extends runtime.Types.Extensions.Inter
     id: number
     name: string
     category: string
+    par: number
   }, ExtArgs["result"]["inventoryItem"]>
   composites: {}
 }
@@ -867,6 +912,7 @@ export interface InventoryItemFieldRefs {
   readonly id: Prisma.FieldRef<"InventoryItem", 'Int'>
   readonly name: Prisma.FieldRef<"InventoryItem", 'String'>
   readonly category: Prisma.FieldRef<"InventoryItem", 'String'>
+  readonly par: Prisma.FieldRef<"InventoryItem", 'Float'>
 }
     
 

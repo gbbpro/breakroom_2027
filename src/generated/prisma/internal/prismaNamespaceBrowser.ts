@@ -85,7 +85,8 @@ export type BreakroomScalarFieldEnum = (typeof BreakroomScalarFieldEnum)[keyof t
 export const InventoryItemScalarFieldEnum = {
   id: 'id',
   name: 'name',
-  category: 'category'
+  category: 'category',
+  par: 'par'
 } as const
 
 export type InventoryItemScalarFieldEnum = (typeof InventoryItemScalarFieldEnum)[keyof typeof InventoryItemScalarFieldEnum]

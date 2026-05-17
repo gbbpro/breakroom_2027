@@ -39,8 +39,8 @@ export default function Dashboard() {
       fetch("/api/inventory/totals").then((r) => r.json()),
       fetch("/api/breakrooms").then((r) => r.json()),
     ]).then(([totals, brs]) => {
-      setData(totals);
-      setBreakrooms(brs);
+      if (Array.isArray(totals)) setData(totals);
+      if (Array.isArray(brs)) setBreakrooms(brs);
       setLoading(false);
     });
   }, []);
@@ -69,9 +69,13 @@ export default function Dashboard() {
     color: active ? "#0f0e0c" : "#9e9890",
   });
 
+  // Skeleton shimmer
+  const shimmerCSS = `@keyframes shimmer { 0% { background-position: 200% 0 } 100% { background-position: -200% 0 } }`;
+
   return (
     <div style={{ maxWidth: "1500px", margin: "0 auto", padding: "1.25rem" }}>
       {/* Header */}
+      <style>{shimmerCSS}</style>
       <div
         style={{
           marginBottom: "1.5rem",
@@ -184,19 +188,115 @@ export default function Dashboard() {
       </div>
 
       {loading ? (
-        <div
-          style={{
-            color: "#9e9890",
-            textAlign: "center",
-            padding: "4rem",
-            fontFamily: "DM Mono, monospace",
-          }}
-        >
-          Loading inventory...
+        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+          {/* Skeleton quick links */}
+          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+            {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+              <div
+                key={n}
+                style={{
+                  ...skeletonStyle,
+                  width: "100px",
+                  height: "36px",
+                  borderRadius: "8px",
+                }}
+              />
+            ))}
+          </div>
+          {/* Skeleton tabs */}
+          <div
+            style={{ display: "flex", gap: "0.35rem", width: "fit-content" }}
+          >
+            <div
+              style={{
+                ...skeletonStyle,
+                width: "120px",
+                height: "38px",
+                borderRadius: "8px",
+              }}
+            />
+            <div
+              style={{
+                ...skeletonStyle,
+                width: "140px",
+                height: "38px",
+                borderRadius: "8px",
+              }}
+            />
+          </div>
+          {/* Skeleton table */}
+          <div
+            style={{
+              background: "#1a1916",
+              border: "1px solid #2e2c29",
+              borderRadius: "12px",
+              overflow: "hidden",
+            }}
+          >
+            {/* Header row */}
+            <div
+              style={{
+                display: "flex",
+                gap: "1rem",
+                padding: "0.75rem 1rem",
+                borderBottom: "1px solid #2e2c29",
+                background: "#242220",
+              }}
+            >
+              {[180, 120, 60, 60, 60, 60, 60, 60, 60, 60].map((w, i) => (
+                <div
+                  key={i}
+                  style={{
+                    ...skeletonStyle,
+                    width: w,
+                    height: "14px",
+                    borderRadius: "4px",
+                    flexShrink: 0,
+                  }}
+                />
+              ))}
+            </div>
+            {/* Body rows */}
+            {[...Array(8)].map((_, i) => (
+              <div
+                key={i}
+                style={{
+                  display: "flex",
+                  gap: "1rem",
+                  padding: "0.65rem 1rem",
+                  borderBottom: "1px solid #2e2c29",
+                  background:
+                    i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.01)",
+                }}
+              >
+                {[180, 120, 60, 60, 60, 60, 60, 60, 60, 60].map((w, j) => (
+                  <div
+                    key={j}
+                    style={{
+                      ...skeletonStyle,
+                      width: w,
+                      height: "14px",
+                      borderRadius: "4px",
+                      flexShrink: 0,
+                      opacity: 0.6,
+                    }}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       ) : activeTab === "order" ? (
         /* ORDER LIST TAB */
-        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "1rem",
+            maxWidth: "700px",
+            margin: "0 auto",
+          }}
+        >
           {orderItems.length === 0 ? (
             <div
               style={{
@@ -259,10 +359,7 @@ export default function Dashboard() {
                 <button
                   onClick={() => {
                     const lines = orderItems
-                      .map(
-                        (i) =>
-                          `${i.name}: ${i.order % 1 === 0 ? i.order : i.order.toFixed(2)}`,
-                      )
+                      .map((i) => `${i.name}: ${Math.ceil(i.order)}`)
                       .join("\n");
                     navigator.clipboard.writeText(lines);
                   }}
@@ -369,10 +466,7 @@ export default function Dashboard() {
                             whiteSpace: "nowrap",
                           }}
                         >
-                          have{" "}
-                          {item.total % 1 === 0
-                            ? item.total
-                            : item.total.toFixed(2)}
+                          have {Math.ceil(item.total)}
                         </span>
                         <span
                           style={{
@@ -383,24 +477,20 @@ export default function Dashboard() {
                             whiteSpace: "nowrap",
                           }}
                         >
-                          par{" "}
-                          {item.par % 1 === 0 ? item.par : item.par.toFixed(2)}
+                          par {item.par}
                         </span>
                         <span
                           style={{
-                            fontFamily: "Syne, sans-serif",
-                            fontWeight: 800,
+                            fontFamily: "DM Mono, monospace",
+                            fontWeight: 300,
                             fontSize: "1rem",
-                            color: "#c47a7a",
+                            color: "#f5f0e8",
                             textAlign: "right",
                             whiteSpace: "nowrap",
                             minWidth: "60px",
                           }}
                         >
-                          order{" "}
-                          {item.order % 1 === 0
-                            ? item.order
-                            : item.order.toFixed(2)}
+                          order {Math.ceil(item.order)}
                         </span>
                       </div>
                     ))}
@@ -665,9 +755,7 @@ export default function Dashboard() {
                           color: br.quantity === 0 ? "#5c5a55" : "#f5f0e8",
                         }}
                       >
-                        {br.quantity % 1 === 0
-                          ? br.quantity
-                          : br.quantity.toFixed(2)}
+                        {Math.ceil(br.quantity)}
                       </td>
                     ))}
                     <td
@@ -682,9 +770,7 @@ export default function Dashboard() {
                             : "#d4a843",
                       }}
                     >
-                      {item.total % 1 === 0
-                        ? item.total
-                        : item.total.toFixed(2)}
+                      {Math.ceil(item.total)}
                     </td>
                     <td
                       style={{
@@ -693,11 +779,7 @@ export default function Dashboard() {
                         color: "#9e9890",
                       }}
                     >
-                      {item.par > 0
-                        ? item.par % 1 === 0
-                          ? item.par
-                          : item.par.toFixed(2)
-                        : "—"}
+                      {item.par > 0 ? item.par : "—"}
                     </td>
                     <td
                       style={{
@@ -707,11 +789,7 @@ export default function Dashboard() {
                         color: item.order > 0 ? "#c47a7a" : "#5c5a55",
                       }}
                     >
-                      {item.order > 0
-                        ? item.order % 1 === 0
-                          ? item.order
-                          : item.order.toFixed(2)
-                        : "—"}
+                      {item.order > 0 ? Math.ceil(item.order) : "—"}
                     </td>
                   </tr>
                 ))}
@@ -742,4 +820,9 @@ const tdStyle: React.CSSProperties = {
   fontSize: "0.85rem",
   color: "#f5f0e8",
   whiteSpace: "nowrap",
+};
+const skeletonStyle: React.CSSProperties = {
+  background: "linear-gradient(90deg, #242220 25%, #2e2c29 50%, #242220 75%)",
+  backgroundSize: "200% 100%",
+  animation: "shimmer 1.4s infinite",
 };

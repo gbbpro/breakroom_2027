@@ -48,6 +48,7 @@ export default function BreakroomPage() {
     fetch(`/api/inventory/breakroom/${id}`)
       .then((r) => r.json())
       .then((d) => {
+        if (!d.inventory) return;
         setBreakroom(d);
         const q: Record<number, string> = {};
         let latest: string | null = null;

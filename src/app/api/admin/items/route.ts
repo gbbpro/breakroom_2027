@@ -24,11 +24,7 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     }
-    // Get max sortOrder in this category
-    const max = await prisma.inventoryItem.findFirst({
-      where: { category: category.trim() },
-      orderBy: { sortOrder: "desc" },
-    });
+
     const item = await prisma.inventoryItem.create({
       data: { name: name.trim(), category: category.trim(), par: 0 },
     });
@@ -51,7 +47,7 @@ export async function POST(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   try {
     const body = await req.json();
-    const { id, par, name, sortOrders } = body;
+    const { id, par, name } = body;
 
     // Single item update (par and/or name)
     if (!id)

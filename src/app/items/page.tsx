@@ -53,7 +53,7 @@ function Items() {
           <h1 className="page-title">
             Your <span className="accent">items</span>
           </h1>
-          <p className="subtle">Tap a card to edit its name, category, price, par level and locations.</p>
+          <p className="subtle">Tap a card to edit its name, category, price, and par level at each location.</p>
         </div>
         <button className="btn btn-primary" onClick={() => setEditingId("new")}>
           + Add item
@@ -157,22 +157,40 @@ function ItemCard({
         </div>
         <div className="card-stat">
           <b>{item.par > 0 ? formatQty(item.par) : "—"}</b>
-          <small>Par</small>
+          <small>Total par</small>
         </div>
         <div className="card-stat">
           <b>{money.format(item.price)}</b>
           <small>Unit price</small>
         </div>
       </div>
-      <p className="subtle" style={{ margin: 0, fontSize: "0.9rem" }}>
-        {stockedAt.length === 0
-          ? "Not stocked at any location"
-          : stockedAt.length === locations.length && locations.length > 1
-            ? "All locations"
-            : stockedAt.map((l) => l.name).join(", ")}
-        {" · "}
-        {money.format(item.value)} on hand
-      </p>
+      {stockedAt.length === 0 ? (
+        <p className="subtle" style={{ margin: 0, fontSize: "0.9rem" }}>
+          Not stocked at any location
+        </p>
+      ) : (
+        <ul className="loc-stock">
+          {stockedAt.map((l) => {
+            const b = item.byLocation.find((x) => x.locationId === l.id)!;
+            const short = b.quantity < b.par;
+            return (
+              <li key={l.id} className={short ? "short" : undefined}>
+                <span>{l.name}</span>
+                <span>
+                  {formatQty(b.quantity)}
+                  <small> / {formatQty(b.par)}</small>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {item.moves.length > 0 && (
+        <p className="move-hint">
+          ⇄ {item.moves.length === 1 ? "A move" : `${item.moves.length} moves`} can cover this
+          {item.order > 0 ? `, still order ${item.order}` : ""}
+        </p>
+      )}
     </button>
   );
 }
@@ -193,9 +211,14 @@ function ItemEditor({
   const [name, setName] = useState(item?.name ?? "");
   const [category, setCategory] = useState(item?.category ?? defaultCategory);
   const [price, setPrice] = useState(item ? String(item.price) : "");
-  const [par, setPar] = useState(item ? String(item.par) : "");
   const [locationIds, setLocationIds] = useState<number[]>(
     item?.locationIds ?? locations.map((l) => l.id),
+  );
+  // Par level per location, as typed.
+  const [pars, setPars] = useState<Record<number, string>>(() =>
+    Object.fromEntries(
+      (item?.byLocation ?? []).map((b) => [b.locationId, b.par ? String(b.par) : ""]),
+    ),
   );
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -218,8 +241,10 @@ function ItemEditor({
         name,
         category,
         price: price === "" ? 0 : Number(price),
-        par: par === "" ? 0 : Number(par),
-        locationIds,
+        locations: locationIds.map((locationId) => ({
+          locationId,
+          par: pars[locationId] ? Number(pars[locationId]) : 0,
+        })),
       };
       if (item) await api(`/api/items/${item.id}`, { method: "PATCH", body });
       else await api("/api/items", { method: "POST", body });
@@ -271,53 +296,53 @@ function ItemEditor({
           maxLength={80}
         />
       </div>
-      <div className="field-row">
-        <div className="field">
-          <label htmlFor="item-price">Unit price</label>
-          <div className="input-prefix">
-            <span>$</span>
-            <input
-              id="item-price"
-              className="input"
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              placeholder="0.00"
-            />
-          </div>
-        </div>
-        <div className="field">
-          <label htmlFor="item-par">Par level</label>
+      <div className="field">
+        <label htmlFor="item-price">Unit price</label>
+        <div className="input-prefix">
+          <span>$</span>
           <input
-            id="item-par"
+            id="item-price"
             className="input"
             type="number"
             inputMode="decimal"
             min="0"
-            step="0.25"
-            value={par}
-            onChange={(e) => setPar(e.target.value)}
-            placeholder="0"
+            step="0.01"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            placeholder="0.00"
           />
         </div>
       </div>
       {locations.length > 0 && (
         <div className="field">
-          <span className="field-label">Stocked at</span>
-          <div className="check-list">
-            {locations.map((l) => (
-              <label key={l.id} className={`check${locationIds.includes(l.id) ? " on" : ""}`}>
-                <input
-                  type="checkbox"
-                  checked={locationIds.includes(l.id)}
-                  onChange={() => toggle(l.id)}
-                />
-                {l.name}
-              </label>
-            ))}
+          <div className="par-head">
+            <span className="field-label">Stocked at</span>
+            <span className="field-label">Par</span>
+          </div>
+          <div className="par-list">
+            {locations.map((l) => {
+              const on = locationIds.includes(l.id);
+              return (
+                <div key={l.id} className="par-row">
+                  <label className={`check${on ? " on" : ""}`}>
+                    <input type="checkbox" checked={on} onChange={() => toggle(l.id)} />
+                    {l.name}
+                  </label>
+                  <input
+                    className="input"
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    step="1"
+                    aria-label={`Par at ${l.name}`}
+                    placeholder="0"
+                    disabled={!on}
+                    value={on ? (pars[l.id] ?? "") : ""}
+                    onChange={(e) => setPars((p) => ({ ...p, [l.id]: e.target.value }))}
+                  />
+                </div>
+              );
+            })}
           </div>
           {removedWithStock.length > 0 && (
             <p className="error-text" style={{ fontSize: "0.85rem" }}>

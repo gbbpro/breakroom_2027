@@ -14,6 +14,7 @@ model Organization {
   createdAt DateTime   @default(now())
   locations Location[]
   items     Item[]
+  activity  Activity[]
 }
 
 model Location {
@@ -37,7 +38,6 @@ model Item {
   name      String
   category  String
   price     Decimal      @default(0) @db.Decimal(10, 2) // unit price in USD
-  par       Float        @default(0)
   inventory Inventory[]
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
@@ -52,7 +52,34 @@ model Inventory {
   item       Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
   itemId     Int
   quantity   Float    @default(0)
+  par        Float    @default(0) // par level for this item at this location
   updatedAt  DateTime @updatedAt
 
   @@unique([locationId, itemId])
+}
+
+// Who did what: inventory counts and moves between locations.
+// Names are stored as they were at the time so the log stays readable
+// after items or locations are renamed or deleted.
+model Activity {
+  id        Int          @id @default(autoincrement())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  type      String // "count" | "move"
+  userId    String
+  userName  String
+  // count: the location counted; move: the location the stock came from
+  locationId   Int?
+  locationName String?
+  // move only
+  toLocationId   Int?
+  toLocationName String?
+  itemId         Int?
+  itemName       String?
+  quantity       Float?
+  // count only: [{ itemName, before, after }] for the items that changed
+  changes   Json?
+  createdAt DateTime     @default(now())
+
+  @@index([orgId, createdAt])
 }

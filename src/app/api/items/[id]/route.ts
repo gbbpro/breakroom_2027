@@ -5,7 +5,7 @@ import {
   ownedLocationIds,
   parseAmount,
   parseId,
-  parseIdList,
+  parseLocationPars,
   parseName,
   withOrg,
 } from "@/lib/org";
@@ -23,30 +23,34 @@ export function PATCH(req: NextRequest, ctx: Ctx) {
   return withOrg(async (orgId) => {
     const item = await findItem(orgId, ctx);
     const body = await req.json();
-    const data: { name?: string; category?: string; price?: number; par?: number } = {};
+    const data: { name?: string; category?: string; price?: number } = {};
     if (body.name !== undefined) data.name = parseName(body.name);
     if (body.category !== undefined)
       data.category = parseName(body.category, "Category");
     if (body.price !== undefined) data.price = parseAmount(body.price, "Price");
-    if (body.par !== undefined) data.par = parseAmount(body.par, "Par");
-    const requested = parseIdList(body.locationIds);
+    const requested = parseLocationPars(body.locations);
 
     await prisma.$transaction(async (tx) => {
       await tx.item.update({ where: { id: item.id }, data });
       if (requested) {
-        const wanted = await ownedLocationIds(orgId, requested);
+        const owned = new Set(
+          await ownedLocationIds(orgId, requested.map((l) => l.locationId)),
+        );
+        const wanted = requested.filter((l) => owned.has(l.locationId));
         // Removing a location drops that location's count for this item.
         await tx.inventory.deleteMany({
-          where: { itemId: item.id, locationId: { notIn: wanted } },
-        });
-        await tx.inventory.createMany({
-          data: wanted.map((locationId) => ({
+          where: {
             itemId: item.id,
-            locationId,
-            quantity: 0,
-          })),
-          skipDuplicates: true,
+            locationId: { notIn: wanted.map((l) => l.locationId) },
+          },
         });
+        for (const { locationId, par } of wanted) {
+          await tx.inventory.upsert({
+            where: { locationId_itemId: { locationId, itemId: item.id } },
+            update: { par },
+            create: { locationId, itemId: item.id, par, quantity: 0 },
+          });
+        }
       }
     });
     return NextResponse.json({ id: item.id });

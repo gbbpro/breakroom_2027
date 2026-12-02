@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import OrgGate from "@/components/OrgGate";
 import { api } from "@/lib/api";
-import { categoryIcon, money } from "@/lib/categories";
+import { categoryIcon, formatQty, money } from "@/lib/categories";
 import type { LocationInventory } from "@/lib/types";
 
 export default function CountPage() {
@@ -149,7 +149,10 @@ function Count() {
                   <div key={inv.itemId} className="count-row">
                     <label className="count-name" htmlFor={`qty-${inv.itemId}`}>
                       {inv.item.name}
-                      <small>{money.format(inv.item.price)} each</small>
+                      <small>
+                        {inv.par > 0 ? `Par ${formatQty(inv.par)} · ` : ""}
+                        {money.format(inv.item.price)} each
+                      </small>
                     </label>
                     <div className="count-ctrl">
                       <button

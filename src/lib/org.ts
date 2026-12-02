@@ -1,4 +1,4 @@
-import { auth } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -27,12 +27,12 @@ export async function ensureOrg(orgId: string) {
         const location = await tx.location.create({
           data: { orgId, name: STARTER_LOCATION },
         });
-        for (const item of STARTER_ITEMS) {
+        for (const { par, ...item } of STARTER_ITEMS) {
           await tx.item.create({
             data: {
               ...item,
               orgId,
-              inventory: { create: { locationId: location.id, quantity: 0 } },
+              inventory: { create: { locationId: location.id, quantity: 0, par } },
             },
           });
         }
@@ -43,6 +43,18 @@ export async function ensureOrg(orgId: string) {
     }
   }
   knownOrgs.add(orgId);
+}
+
+/** A readable name for the signed-in user, stored on activity log entries. */
+export async function currentUserName() {
+  const user = await currentUser();
+  if (!user) return "Unknown user";
+  return (
+    user.fullName?.trim() ||
+    user.username ||
+    user.primaryEmailAddress?.emailAddress ||
+    user.id
+  );
 }
 
 export function isUniqueViolation(e: unknown) {
@@ -60,14 +72,14 @@ export function jsonError(message: string, status: number) {
  * Every query in the handler must be scoped to the orgId it receives.
  */
 export async function withOrg(
-  handler: (orgId: string) => Promise<Response>,
+  handler: (orgId: string, userId: string) => Promise<Response>,
 ): Promise<Response> {
   const { userId, orgId } = await auth();
   if (!userId) return jsonError("Not signed in", 401);
   if (!orgId) return jsonError("No organization selected", 403);
   try {
     await ensureOrg(orgId);
-    return await handler(orgId);
+    return await handler(orgId, userId);
   } catch (e) {
     if (e instanceof HttpError) return jsonError(e.message, e.status);
     console.error(e);
@@ -107,11 +119,24 @@ export function parseId(value: string) {
   return id;
 }
 
-export function parseIdList(value: unknown) {
+/** Parses [{ locationId, par }] — which locations stock an item and their par levels. */
+export function parseLocationPars(value: unknown) {
   if (value === undefined) return undefined;
-  if (!Array.isArray(value) || !value.every((v) => Number.isInteger(v)))
-    throw new HttpError(400, "locationIds must be a list of ids");
-  return [...new Set(value as number[])];
+  if (!Array.isArray(value)) throw new HttpError(400, "locations must be a list");
+  const byId = new Map<number, number>();
+  for (const entry of value) {
+    if (!Number.isInteger(entry?.locationId))
+      throw new HttpError(400, "Each location needs a locationId");
+    byId.set(entry.locationId, parseAmount(entry.par ?? 0, "Par"));
+  }
+  return [...byId].map(([locationId, par]) => ({ locationId, par }));
+}
+
+export function parseWholeNumber(value: unknown, field: string) {
+  const n = parseAmount(value, field);
+  if (!Number.isInteger(n) || n < 1)
+    throw new HttpError(400, `${field} must be a whole number of 1 or more`);
+  return n;
 }
 
 /** Keeps only the ids of locations that belong to this org. */

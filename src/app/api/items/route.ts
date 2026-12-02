@@ -3,10 +3,11 @@ import { prisma } from "@/lib/prisma";
 import {
   ownedLocationIds,
   parseAmount,
-  parseIdList,
+  parseLocationPars,
   parseName,
   withOrg,
 } from "@/lib/org";
+import { planItem } from "@/lib/rebalance";
 import type { ItemSummary } from "@/lib/types";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -15,29 +16,33 @@ export function GET() {
   return withOrg(async (orgId) => {
     const items = await prisma.item.findMany({
       where: { orgId },
-      include: { inventory: true },
+      include: { inventory: { orderBy: { locationId: "asc" } } },
       orderBy: [{ category: "asc" }, { name: "asc" }],
     });
     const result: ItemSummary[] = items.map((item) => {
       const price = Number(item.price);
-      const total = item.inventory.reduce((sum, inv) => sum + inv.quantity, 0);
-      const order = Math.max(0, round2(item.par - total));
+      const total = round2(item.inventory.reduce((sum, inv) => sum + inv.quantity, 0));
+      const par = round2(item.inventory.reduce((sum, inv) => sum + inv.par, 0));
+      const { moves, shortAfterMoves } = planItem(item.inventory);
+      const order = Math.ceil(shortAfterMoves - 1e-9);
       return {
         id: item.id,
         name: item.name,
         category: item.category,
         price,
-        par: item.par,
+        par,
         total,
         value: round2(total * price),
         order,
-        orderCost: round2(Math.ceil(order) * price),
-        belowPar: item.par > 0 && total < item.par,
+        orderCost: round2(order * price),
+        belowPar: item.inventory.some((inv) => inv.quantity < inv.par),
         locationIds: item.inventory.map((inv) => inv.locationId),
         byLocation: item.inventory.map((inv) => ({
           locationId: inv.locationId,
           quantity: inv.quantity,
+          par: inv.par,
         })),
+        moves,
       };
     });
     return NextResponse.json(result);
@@ -50,17 +55,19 @@ export function POST(req: NextRequest) {
     const name = parseName(body.name);
     const category = parseName(body.category, "Category");
     const price = parseAmount(body.price ?? 0, "Price");
-    const par = parseAmount(body.par ?? 0, "Par");
-    // Default: stock the new item at every location.
-    const requested = parseIdList(body.locationIds);
-    const locationIds = requested
-      ? await ownedLocationIds(orgId, requested)
-      : (
-          await prisma.location.findMany({
-            where: { orgId },
-            select: { id: true },
-          })
-        ).map((l) => l.id);
+    // Default: stock the new item at every location with no par set.
+    const requested = parseLocationPars(body.locations);
+    let locations: { locationId: number; par: number }[];
+    if (requested) {
+      const owned = new Set(
+        await ownedLocationIds(orgId, requested.map((l) => l.locationId)),
+      );
+      locations = requested.filter((l) => owned.has(l.locationId));
+    } else {
+      locations = (
+        await prisma.location.findMany({ where: { orgId }, select: { id: true } })
+      ).map((l) => ({ locationId: l.id, par: 0 }));
+    }
 
     const item = await prisma.item.create({
       data: {
@@ -68,9 +75,8 @@ export function POST(req: NextRequest) {
         name,
         category,
         price,
-        par,
         inventory: {
-          create: locationIds.map((locationId) => ({ locationId, quantity: 0 })),
+          create: locations.map(({ locationId, par }) => ({ locationId, par, quantity: 0 })),
         },
       },
     });

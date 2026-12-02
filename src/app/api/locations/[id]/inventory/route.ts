@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { HttpError, parseAmount, parseId, withOrg } from "@/lib/org";
+import { HttpError, currentUserName, parseAmount, parseId, withOrg } from "@/lib/org";
 import type { LocationInventory } from "@/lib/types";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -27,6 +27,7 @@ export function GET(_req: NextRequest, ctx: Ctx) {
       inventory: inventory.map((inv) => ({
         itemId: inv.itemId,
         quantity: inv.quantity,
+        par: inv.par,
         item: {
           id: inv.item.id,
           name: inv.item.name,
@@ -40,31 +41,47 @@ export function GET(_req: NextRequest, ctx: Ctx) {
 }
 
 export function PUT(req: NextRequest, ctx: Ctx) {
-  return withOrg(async (orgId) => {
+  return withOrg(async (orgId, userId) => {
     const location = await findLocation(orgId, ctx);
     const { updates } = await req.json();
     if (!Array.isArray(updates)) throw new HttpError(400, "updates must be a list");
-    const parsed = updates.map((u: { itemId: unknown; quantity: unknown }) => {
+    const parsed = new Map<number, number>();
+    for (const u of updates as { itemId: unknown; quantity: unknown }[]) {
       if (!Number.isInteger(u?.itemId)) throw new HttpError(400, "Invalid item");
-      return { itemId: u.itemId as number, quantity: parseAmount(u.quantity, "Quantity") };
-    });
-    // Only rows that already exist for this location (and so this org) are updated.
-    const results = await prisma.$transaction([
-      ...parsed.map(({ itemId, quantity }) =>
-        prisma.inventory.updateMany({
-          where: { locationId: location.id, itemId },
-          data: { quantity },
-        }),
-      ),
-      prisma.location.update({
+      parsed.set(u.itemId as number, parseAmount(u.quantity, "Quantity"));
+    }
+    const userName = await currentUserName();
+
+    const updated = await prisma.$transaction(async (tx) => {
+      // Only rows that already exist for this location (and so this org) are touched.
+      const rows = await tx.inventory.findMany({
+        where: { locationId: location.id, itemId: { in: [...parsed.keys()] } },
+        include: { item: { select: { name: true } } },
+      });
+      const changes = [];
+      for (const row of rows) {
+        const after = parsed.get(row.itemId)!;
+        await tx.inventory.update({ where: { id: row.id }, data: { quantity: after } });
+        if (after !== row.quantity)
+          changes.push({ itemName: row.item.name, before: row.quantity, after });
+      }
+      await tx.location.update({
         where: { id: location.id },
         data: { countedAt: new Date() },
-      }),
-    ]);
-    return NextResponse.json({
-      updated: results
-        .slice(0, parsed.length)
-        .reduce((n, r) => n + (r as { count: number }).count, 0),
+      });
+      await tx.activity.create({
+        data: {
+          orgId,
+          type: "count",
+          userId,
+          userName,
+          locationId: location.id,
+          locationName: location.name,
+          changes,
+        },
+      });
+      return rows.length;
     });
+    return NextResponse.json({ updated });
   });
 }

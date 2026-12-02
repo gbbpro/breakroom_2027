@@ -14,6 +14,8 @@ const LINKS = [
   { href: "/", label: "Overview" },
   { href: "/locations", label: "Locations" },
   { href: "/items", label: "Items" },
+  { href: "/transfers", label: "Moves" },
+  { href: "/activity", label: "Activity" },
 ];
 
 const switcherAppearance = {

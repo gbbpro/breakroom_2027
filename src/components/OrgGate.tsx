@@ -40,7 +40,7 @@ function Landing() {
     <div className="center-screen">
       <p className="eyebrow">Breakroom inventory</p>
       <h1 className="hero-title">
-        Never run out of <span className="accent">coffee</span> again.
+        Never run out of <span className="accent">supplies</span> again.
       </h1>
       <p className="hero-copy">
         Count supplies at each location, set par levels, and get an order list with costs.
@@ -55,7 +55,7 @@ function Landing() {
         </SignInButton>
       </div>
       <div className="feature-list">
-        <div className="card"><b>Your locations</b><p>Add every breakroom, kitchen or closet you stock.</p></div>
+        <div className="card"><b>Your locations</b><p>Add every pantry, kitchen or closet you stock.</p></div>
         <div className="card"><b>Your items</b><p>Prices and par levels for each item, editable any time.</p></div>
         <div className="card"><b>Order list</b><p>See what&apos;s below par and what the order will cost.</p></div>
       </div>

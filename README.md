@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Breakroom Inventory
 
-## Getting Started
+Track breakroom supplies across locations: count what's on hand, set par levels and
+prices, and get an order list with an estimated cost. Inventories are shared by a team
+(a Clerk Organization), and every new team starts with one location and a few example
+items that can be edited or deleted.
 
-First, run the development server:
+Built with Next.js 16, Clerk, Prisma 7 and Postgres (Neon in production).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Pages
+
+- **Overview** (`/`): totals per location, value on hand, and the order list with line costs
+- **Locations** (`/locations`): location cards; add, rename, delete, or open one to count
+- **Count** (`/locations/[id]`): enter counts for a location
+- **Items** (`/items`): item cards; tap one to edit name, category, unit price, par and locations
+
+## Setup
+
+### 1. Clerk
+
+1. In the Clerk dashboard, turn on **Organizations** (Configure → Organizations).
+2. Copy the API keys into your environment:
+
+```
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_...
+CLERK_SECRET_KEY=sk_...
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Without keys, `npm run dev` runs Clerk in keyless mode, which is fine for trying things out.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 2. Database
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Set `DATABASE_URL` to a Postgres connection string. On Vercel, add Neon under
+**Storage**; it sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED` for you. Migrations use
+the unpooled URL when it's present.
 
-## Learn More
+For local development any Postgres works, for example:
 
-To learn more about Next.js, take a look at the following resources:
+```
+DATABASE_URL="postgresql://postgres@localhost:5432/breakroom"
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 3. Run
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm install
+npx prisma migrate dev
+npm run dev
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`npm run build` generates the Prisma client, applies pending migrations, and builds the app,
+so Vercel deploys keep the database schema up to date.

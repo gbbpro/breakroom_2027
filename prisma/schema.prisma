@@ -7,30 +7,52 @@ datasource db {
   provider = "postgresql"
 }
 
-model Breakroom {
-  id        Int         @id @default(autoincrement())
-  name      String      @unique
-  inventory Inventory[]
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
+// One row per Clerk organization that has opened the app.
+// Created the first time the org is used, when starter data is added.
+model Organization {
+  id        String     @id // Clerk organization id (org_...)
+  createdAt DateTime   @default(now())
+  locations Location[]
+  items     Item[]
 }
 
-model InventoryItem {
-  id        Int         @id @default(autoincrement())
+model Location {
+  id        Int          @id @default(autoincrement())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name      String
+  countedAt DateTime? // last time someone saved a count here
+  inventory Inventory[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@unique([orgId, name])
+  @@index([orgId])
+}
+
+model Item {
+  id        Int          @id @default(autoincrement())
+  orgId     String
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   name      String
   category  String
-  par       Float       @default(0)
+  price     Decimal      @default(0) @db.Decimal(10, 2) // unit price in USD
+  par       Float        @default(0)
   inventory Inventory[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([orgId])
 }
 
 model Inventory {
-  id          Int           @id @default(autoincrement())
-  breakroom   Breakroom     @relation(fields: [breakroomId], references: [id])
-  breakroomId Int
-  item        InventoryItem @relation(fields: [itemId], references: [id])
-  itemId      Int
-  quantity    Float         @default(0)
-  updatedAt   DateTime      @updatedAt
+  id         Int      @id @default(autoincrement())
+  location   Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  locationId Int
+  item       Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  itemId     Int
+  quantity   Float    @default(0)
+  updatedAt  DateTime @updatedAt
 
-  @@unique([breakroomId, itemId])
+  @@unique([locationId, itemId])
 }

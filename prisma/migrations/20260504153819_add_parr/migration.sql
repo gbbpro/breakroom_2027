@@ -1,2 +1,0 @@
--- AlterTable
-ALTER TABLE "InventoryItem" ADD COLUMN     "par" DOUBLE PRECISION NOT NULL DEFAULT 0;

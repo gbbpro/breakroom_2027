@@ -4,7 +4,28 @@ import { api } from "@/lib/api";
 import { categoryIcon, formatQty } from "@/lib/categories";
 import type { ItemSummary, LocationSummary } from "@/lib/types";
 
-/** Suggested moves as cards, each with a "Mark as moved" button. */
+type Side = { id: number; name: string; quantity: number; par: number };
+type PlannedMove = {
+  key: string;
+  itemId: number;
+  itemName: string;
+  category: string;
+  quantity: number;
+  from: Side;
+  to: Side;
+};
+type Drop = { id: number; name: string; moves: PlannedMove[] };
+type Pickup = { id: number; name: string; units: number; count: number; drops: Drop[] };
+
+const units = (n: number) => `${n} ${n === 1 ? "unit" : "units"}`;
+
+const byName = (a: { name: string }, b: { name: string }) =>
+  a.name.localeCompare(b.name, undefined, { numeric: true });
+
+/**
+ * Suggested moves as pick lists: one card per location to collect from,
+ * split by where each item is going.
+ */
 export default function MoveList({
   items,
   locations,
@@ -15,9 +36,10 @@ export default function MoveList({
   onMoved: () => void;
 }) {
   const name = (id: number) => locations.find((l) => l.id === id)?.name ?? "Unknown";
+
   // Show each move's before/after counts as if the earlier moves for the same
   // item had already been made, so a location giving twice reads 5 → 3 → 2.
-  const moves = items.flatMap((item) => {
+  const moves: PlannedMove[] = items.flatMap((item) => {
     const running = new Map(item.byLocation.map((b) => [b.locationId, b.quantity]));
     const par = new Map(item.byLocation.map((b) => [b.locationId, b.par]));
     return item.moves.map((m) => {
@@ -26,9 +48,11 @@ export default function MoveList({
       running.set(m.fromLocationId, fromQty - m.quantity);
       running.set(m.toLocationId, toQty + m.quantity);
       return {
-        item,
-        quantity: m.quantity,
         key: `${item.id}-${m.fromLocationId}-${m.toLocationId}`,
+        itemId: item.id,
+        itemName: item.name,
+        category: item.category,
+        quantity: m.quantity,
         from: { id: m.fromLocationId, name: name(m.fromLocationId), quantity: fromQty, par: par.get(m.fromLocationId) ?? 0 },
         to: { id: m.toLocationId, name: name(m.toLocationId), quantity: toQty, par: par.get(m.toLocationId) ?? 0 },
       };
@@ -43,41 +67,109 @@ export default function MoveList({
       </div>
     );
 
+  // Group by where the stock is collected, then by where it's delivered.
+  const pickups = new Map<number, Pickup>();
+  for (const m of moves) {
+    let p = pickups.get(m.from.id);
+    if (!p) pickups.set(m.from.id, (p = { id: m.from.id, name: m.from.name, units: 0, count: 0, drops: [] }));
+    let d = p.drops.find((x) => x.id === m.to.id);
+    if (!d) p.drops.push((d = { id: m.to.id, name: m.to.name, moves: [] }));
+    d.moves.push(m);
+    p.units += m.quantity;
+    p.count += 1;
+  }
+  const sorted = [...pickups.values()].sort((a, b) => b.units - a.units || byName(a, b));
+  for (const p of sorted) {
+    p.drops.sort(byName);
+    for (const d of p.drops)
+      d.moves.sort((a, b) => a.category.localeCompare(b.category) || a.itemName.localeCompare(b.itemName));
+  }
+
   return (
-    <div className="card-grid">
-      {moves.map((m) => (
-        <MoveCard
-          key={m.key}
-          itemId={m.item.id}
-          itemName={m.item.name}
-          category={m.item.category}
-          quantity={m.quantity}
-          from={m.from}
-          to={m.to}
-          onMoved={onMoved}
-        />
+    <div className="pick-list">
+      {sorted.length > 1 && (
+        <nav className="pick-jump" aria-label="Jump to a pickup location">
+          {sorted.map((p) => (
+            <a key={p.id} href={`#pickup-${p.id}`} className="chip">
+              {p.name} <b>{p.units}</b>
+            </a>
+          ))}
+        </nav>
+      )}
+      {sorted.map((p) => (
+        <PickupCard key={p.id} pickup={p} onMoved={onMoved} />
       ))}
     </div>
   );
 }
 
-type Side = { id: number; name: string; quantity: number; par: number };
+function postMove(m: PlannedMove) {
+  return api("/api/moves", {
+    method: "POST",
+    body: { itemId: m.itemId, fromLocationId: m.from.id, toLocationId: m.to.id, quantity: m.quantity },
+  });
+}
 
-function MoveCard({
-  itemId,
-  itemName,
-  category,
-  quantity,
-  from,
-  to,
+function PickupCard({ pickup, onMoved }: { pickup: Pickup; onMoved: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const all = pickup.drops.flatMap((d) => d.moves);
+
+  const markAll = async () => {
+    if (!window.confirm(`Mark all ${pickup.count} moves from ${pickup.name} as done?`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      for (const m of all) await postMove(m);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setBusy(false);
+    onMoved();
+  };
+
+  return (
+    <section className="card pick-card" id={`pickup-${pickup.id}`}>
+      <div className="pick-head">
+        <div>
+          <span className="field-label">Collect from</span>
+          <h3 className="card-title">{pickup.name}</h3>
+          <p className="subtle">
+            {pickup.count} {pickup.count === 1 ? "item" : "items"} · {units(pickup.units)} · to {pickup.drops.length}{" "}
+            {pickup.drops.length === 1 ? "location" : "locations"}
+          </p>
+        </div>
+        <button className="btn btn-ghost btn-sm" onClick={markAll} disabled={busy}>
+          {busy ? "Saving…" : "✓ Mark all moved"}
+        </button>
+      </div>
+      {error && <p className="error-text">{error}</p>}
+
+      {pickup.drops.map((d) => (
+        <div key={d.id} className="pick-drop">
+          <div className="pick-drop-head">
+            <span className="move-arrow" aria-hidden>→</span>
+            <b>{d.name}</b>
+            <small>{units(d.moves.reduce((n, m) => n + m.quantity, 0))}</small>
+          </div>
+          <ul className="pick-rows">
+            {d.moves.map((m) => (
+              <MoveRow key={m.key} move={m} disabled={busy} onMoved={onMoved} />
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function MoveRow({
+  move: m,
+  disabled,
   onMoved,
 }: {
-  itemId: number;
-  itemName: string;
-  category: string;
-  quantity: number;
-  from: Side;
-  to: Side;
+  move: PlannedMove;
+  disabled: boolean;
   onMoved: () => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -87,10 +179,7 @@ function MoveCard({
     setBusy(true);
     setError(null);
     try {
-      await api("/api/moves", {
-        method: "POST",
-        body: { itemId, fromLocationId: from.id, toLocationId: to.id, quantity },
-      });
+      await postMove(m);
       onMoved();
     } catch (e) {
       setError((e as Error).message);
@@ -99,44 +188,33 @@ function MoveCard({
   };
 
   return (
-    <div className="card move-card">
-      <div className="card-top">
-        <div>
-          <div className="card-title">{itemName}</div>
-          <span className="chip" style={{ marginTop: "0.4rem" }}>
-            {categoryIcon(category)} {category}
-          </span>
-        </div>
-        <div className="move-qty">
-          <b>{quantity}</b>
-          <small>to move</small>
-        </div>
-      </div>
-      <div className="move-route">
-        <div>
-          <small>From</small>
-          <b>{from.name}</b>
+    <li className="pick-row">
+      <span className="pick-qty">{m.quantity}</span>
+      <div className="pick-item">
+        <b>
+          <span aria-hidden>{categoryIcon(m.category)}</span> {m.itemName}
+        </b>
+        <small>
           <span>
-            {formatQty(from.quantity)} → {formatQty(from.quantity - quantity)}
-            <em> / par {formatQty(from.par)}</em>
+            Here {formatQty(m.from.quantity)} → {formatQty(m.from.quantity - m.quantity)} / par{" "}
+            {formatQty(m.from.par)}
           </span>
-        </div>
-        <span className="move-arrow" aria-hidden>→</span>
-        <div>
-          <small>To</small>
-          <b>{to.name}</b>
+          <span className="sep"> · </span>
           <span>
-            {formatQty(to.quantity)} → {formatQty(to.quantity + quantity)}
-            <em> / par {formatQty(to.par)}</em>
+            There {formatQty(m.to.quantity)} → {formatQty(m.to.quantity + m.quantity)} / par{" "}
+            {formatQty(m.to.par)}
           </span>
-        </div>
+        </small>
+        {error && <span className="error-text">{error}</span>}
       </div>
-      {error && <p className="error-text">{error}</p>}
-      <div className="card-actions">
-        <button className="btn btn-success btn-sm" onClick={move} disabled={busy}>
-          {busy ? "Saving…" : "✓ Mark as moved"}
-        </button>
-      </div>
-    </div>
+      <button
+        className="btn btn-success btn-sm"
+        onClick={move}
+        disabled={busy || disabled}
+        aria-label={`Mark ${m.quantity} ${m.itemName} moved to ${m.to.name}`}
+      >
+        {busy ? "…" : "✓ Moved"}
+      </button>
+    </li>
   );
 }

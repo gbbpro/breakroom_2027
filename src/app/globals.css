@@ -254,12 +254,16 @@ button, input, select { font-family: inherit; }
   text-align: center; font-size: 1.35rem; font-weight: 700; color: var(--sage);
   background: var(--sage-dim); border-radius: 8px; padding: 0.15rem 0;
 }
+.pick-actions { display: flex; gap: 0.4rem; }
+.skip-card { border-style: dashed; gap: 0.6rem; }
+.skip-row { grid-template-columns: 1fr auto; }
 .pick-item { display: flex; flex-direction: column; min-width: 0; }
 .pick-item b { font-size: 1.02rem; overflow-wrap: anywhere; }
 .pick-item small { color: var(--text-muted); font-size: 0.85rem; }
 @media (max-width: 520px) {
   .pick-item .sep { display: none; }
   .pick-item small { display: flex; flex-direction: column; }
+  .pick-actions { flex-direction: column-reverse; }
 }
 .section-title { font-size: 1.3rem; margin: 0 0 0.75rem; display: flex; align-items: center; gap: 0.5rem; }
 .section-title + .subtle { margin: -0.5rem 0 0.9rem; }
@@ -277,6 +281,7 @@ button, input, select { font-family: inherit; }
   align-items: center; justify-content: center; background: var(--bg-elevated); font-size: 1.05rem;
 }
 .activity-icon.move { color: var(--sage); background: var(--sage-dim); }
+.activity-icon.skip { color: var(--accent); background: var(--accent-glow); }
 .activity-entry p { margin: 0; }
 .activity-meta { color: var(--text-muted); font-size: 0.88rem; }
 .activity-changes { grid-column: 2; margin: 0.3rem 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem; }

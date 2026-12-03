@@ -43,6 +43,9 @@ export function GET() {
           par: inv.par,
         })),
         moves,
+        orderInstead: item.inventory
+          .filter((inv) => inv.orderInstead && inv.quantity < inv.par)
+          .map((inv) => inv.locationId),
       };
     });
     return NextResponse.json(result);

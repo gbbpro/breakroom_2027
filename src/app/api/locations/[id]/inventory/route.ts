@@ -61,7 +61,11 @@ export function PUT(req: NextRequest, ctx: Ctx) {
       const changes = [];
       for (const row of rows) {
         const after = parsed.get(row.itemId)!;
-        await tx.inventory.update({ where: { id: row.id }, data: { quantity: after } });
+        await tx.inventory.update({
+          where: { id: row.id },
+          // Back at par means the ordered stock arrived, so moves can be suggested again.
+          data: { quantity: after, ...(after >= row.par ? { orderInstead: false } : {}) },
+        });
         if (after !== row.quantity)
           changes.push({ itemName: row.item.name, before: row.quantity, after });
       }

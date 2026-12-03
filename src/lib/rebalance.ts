@@ -1,4 +1,10 @@
-export type Stock = { locationId: number; quantity: number; par: number };
+export type Stock = {
+  locationId: number;
+  quantity: number;
+  par: number;
+  /** Don't move stock in; this location's shortfall is ordered instead. */
+  orderInstead?: boolean;
+};
 export type Move = { fromLocationId: number; toLocationId: number; quantity: number };
 
 const EPS = 1e-9;
@@ -21,7 +27,9 @@ export function planItem(stock: Stock[]): { moves: Move[]; shortAfterMoves: numb
     .sort((a, b) => b.need - a.need || a.id - b.id);
 
   const moves: Move[] = [];
+  const skipped = new Set(stock.filter((s) => s.orderInstead).map((s) => s.locationId));
   for (const taker of takers) {
+    if (skipped.has(taker.id)) continue;
     for (const giver of givers) {
       if (taker.need <= EPS) break;
       if (giver.spare < 1) continue;

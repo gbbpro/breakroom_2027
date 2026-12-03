@@ -86,7 +86,7 @@ function Activity() {
           <h1 className="page-title">
             Activity <span className="accent">log</span>
           </h1>
-          <p className="subtle">Every count and move, with who did it and when.</p>
+          <p className="subtle">Every count, move and skipped move, with who did it and when.</p>
         </div>
       </div>
 
@@ -119,7 +119,16 @@ function Activity() {
           <ul className="activity">
             {entries.map((e) => (
               <li key={e.id} className="activity-entry">
-                {e.type === "move" ? (
+                {e.type === "skip" ? (
+                  <>
+                    <span className="activity-icon skip" aria-hidden>⤼</span>
+                    <p>
+                      <b>{e.userName}</b> chose to order <b>{e.itemName}</b> for{" "}
+                      {e.locationName} instead of moving it
+                    </p>
+                    <p className="activity-meta">{formatWhen(e.createdAt)}</p>
+                  </>
+                ) : e.type === "move" ? (
                   <>
                     <span className="activity-icon move" aria-hidden>⇄</span>
                     <p>

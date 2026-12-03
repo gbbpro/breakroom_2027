@@ -23,11 +23,13 @@ export type ItemSummary = {
   locationIds: number[];
   byLocation: { locationId: number; quantity: number; par: number }[];
   moves: { fromLocationId: number; toLocationId: number; quantity: number }[];
+  /** Locations still short that are set to order instead of receiving moves. */
+  orderInstead: number[];
 };
 
 export type ActivityEntry = {
   id: number;
-  type: "count" | "move";
+  type: "count" | "move" | "skip";
   userName: string;
   locationName: string | null;
   toLocationName: string | null;

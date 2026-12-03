@@ -53,6 +53,9 @@ model Inventory {
   itemId     Int
   quantity   Float    @default(0)
   par        Float    @default(0) // par level for this item at this location
+  // Someone chose to order this item for this location instead of moving stock in.
+  // Cleared when a count brings the location back up to par, or by undoing it.
+  orderInstead Boolean @default(false)
   updatedAt  DateTime @updatedAt
 
   @@unique([locationId, itemId])
@@ -65,13 +68,13 @@ model Activity {
   id        Int          @id @default(autoincrement())
   orgId     String
   org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  type      String // "count" | "move"
+  type      String // "count" | "move" | "skip" (order instead of moving)
   userId    String
   userName  String
   // count: the location counted; move: the location the stock came from
   locationId   Int?
   locationName String?
-  // move only
+  // move only (skip uses itemId/itemName with locationId as the destination)
   toLocationId   Int?
   toLocationName String?
   itemId         Int?

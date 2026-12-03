@@ -59,12 +59,27 @@ export default function MoveList({
     });
   });
 
+  const skipped = items
+    .flatMap((item) =>
+      item.orderInstead.map((locationId) => ({
+        itemId: item.id,
+        itemName: item.name,
+        locationId,
+        locationName: name(locationId),
+      })),
+    )
+    .sort((a, b) => a.locationName.localeCompare(b.locationName) || a.itemName.localeCompare(b.itemName));
+  const skippedList = skipped.length > 0 && <SkippedList skipped={skipped} onChanged={onMoved} />;
+
   if (moves.length === 0)
     return (
-      <div className="empty">
-        <span className="chip chip-ok">Balanced</span>
-        <p>No moves needed. Nothing that&apos;s short can be covered from another location.</p>
-      </div>
+      <>
+        <div className="empty">
+          <span className="chip chip-ok">Balanced</span>
+          <p>No moves needed. Nothing that&apos;s short can be covered from another location.</p>
+        </div>
+        {skippedList}
+      </>
     );
 
   // Group by where the stock is collected, then by where it's delivered.
@@ -99,6 +114,7 @@ export default function MoveList({
       {sorted.map((p) => (
         <PickupCard key={p.id} pickup={p} onMoved={onMoved} />
       ))}
+      {skippedList}
     </div>
   );
 }
@@ -108,6 +124,63 @@ function postMove(m: PlannedMove) {
     method: "POST",
     body: { itemId: m.itemId, fromLocationId: m.from.id, toLocationId: m.to.id, quantity: m.quantity },
   });
+}
+
+function setOrderInstead(itemId: number, locationId: number, orderInstead: boolean) {
+  return api("/api/moves/skip", { method: "POST", body: { itemId, locationId, orderInstead } });
+}
+
+type Skipped = { itemId: number; itemName: string; locationId: number; locationName: string };
+
+/** Moves someone skipped, with an undo for each. */
+function SkippedList({ skipped, onChanged }: { skipped: Skipped[]; onChanged: () => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const undo = async (s: Skipped) => {
+    setBusy(`${s.itemId}-${s.locationId}`);
+    setError(null);
+    try {
+      await setOrderInstead(s.itemId, s.locationId, false);
+      onChanged();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setBusy(null);
+  };
+
+  return (
+    <section className="card skip-card">
+      <div>
+        <span className="field-label">Ordering instead of moving</span>
+        <p className="subtle" style={{ margin: "0.15rem 0 0" }}>
+          These are on the order list. They come back here once the location is counted at par,
+          or if you undo.
+        </p>
+      </div>
+      {error && <p className="error-text">{error}</p>}
+      <ul className="pick-rows">
+        {skipped.map((s) => {
+          const key = `${s.itemId}-${s.locationId}`;
+          return (
+            <li key={key} className="pick-row skip-row">
+              <div className="pick-item">
+                <b>{s.itemName}</b>
+                <small>for {s.locationName}</small>
+              </div>
+              <button
+                className="btn btn-ghost btn-sm"
+                onClick={() => undo(s)}
+                disabled={busy !== null}
+              >
+                {busy === key ? "…" : "↺ Undo"}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
 }
 
 function PickupCard({ pickup, onMoved }: { pickup: Pickup; onMoved: () => void }) {
@@ -175,17 +248,19 @@ function MoveRow({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const move = async () => {
+  const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
     setError(null);
     try {
-      await postMove(m);
+      await action();
       onMoved();
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
     }
   };
+  const move = () => run(() => postMove(m));
+  const skip = () => run(() => setOrderInstead(m.itemId, m.to.id, true));
 
   return (
     <li className="pick-row">
@@ -207,14 +282,25 @@ function MoveRow({
         </small>
         {error && <span className="error-text">{error}</span>}
       </div>
-      <button
-        className="btn btn-success btn-sm"
-        onClick={move}
-        disabled={busy || disabled}
-        aria-label={`Mark ${m.quantity} ${m.itemName} moved to ${m.to.name}`}
-      >
-        {busy ? "…" : "✓ Moved"}
-      </button>
+      <div className="pick-actions">
+        <button
+          className="btn btn-ghost btn-sm"
+          onClick={skip}
+          disabled={busy || disabled}
+          title={`Order ${m.itemName} for ${m.to.name} instead of moving it`}
+          aria-label={`Skip: order ${m.itemName} for ${m.to.name} instead`}
+        >
+          Skip
+        </button>
+        <button
+          className="btn btn-success btn-sm"
+          onClick={move}
+          disabled={busy || disabled}
+          aria-label={`Mark ${m.quantity} ${m.itemName} moved to ${m.to.name}`}
+        >
+          {busy ? "…" : "✓ Moved"}
+        </button>
+      </div>
     </li>
   );
 }

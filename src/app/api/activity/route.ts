@@ -14,7 +14,7 @@ export function GET(req: NextRequest) {
       where: {
         orgId,
         ...(Number.isInteger(before) && before > 0 ? { id: { lt: before } } : {}),
-        ...(type === "count" || type === "move" ? { type } : {}),
+        ...(type === "count" ? { type } : type === "move" ? { type: { in: ["move", "skip"] } } : {}),
       },
       orderBy: { id: "desc" },
       take: PAGE_SIZE + 1,

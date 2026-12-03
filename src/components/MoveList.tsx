@@ -37,24 +37,21 @@ export default function MoveList({
 }) {
   const name = (id: number) => locations.find((l) => l.id === id)?.name ?? "Unknown";
 
-  // Show each move's before/after counts as if the earlier moves for the same
-  // item had already been made, so a location giving twice reads 5 → 3 → 2.
+  // Quantities are what's on hand now; rows work out the after-move counts.
   const moves: PlannedMove[] = items.flatMap((item) => {
-    const running = new Map(item.byLocation.map((b) => [b.locationId, b.quantity]));
-    const par = new Map(item.byLocation.map((b) => [b.locationId, b.par]));
+    const stock = new Map(item.byLocation.map((b) => [b.locationId, b]));
     return item.moves.map((m) => {
-      const fromQty = running.get(m.fromLocationId) ?? 0;
-      const toQty = running.get(m.toLocationId) ?? 0;
-      running.set(m.fromLocationId, fromQty - m.quantity);
-      running.set(m.toLocationId, toQty + m.quantity);
+      const fromQty = stock.get(m.fromLocationId)?.quantity ?? 0;
+      const toQty = stock.get(m.toLocationId)?.quantity ?? 0;
+      const par = (id: number) => stock.get(id)?.par ?? 0;
       return {
         key: `${item.id}-${m.fromLocationId}-${m.toLocationId}`,
         itemId: item.id,
         itemName: item.name,
         category: item.category,
         quantity: m.quantity,
-        from: { id: m.fromLocationId, name: name(m.fromLocationId), quantity: fromQty, par: par.get(m.fromLocationId) ?? 0 },
-        to: { id: m.toLocationId, name: name(m.toLocationId), quantity: toQty, par: par.get(m.toLocationId) ?? 0 },
+        from: { id: m.fromLocationId, name: name(m.fromLocationId), quantity: fromQty, par: par(m.fromLocationId) },
+        to: { id: m.toLocationId, name: name(m.toLocationId), quantity: toQty, par: par(m.toLocationId) },
       };
     });
   });
@@ -119,11 +116,18 @@ export default function MoveList({
   );
 }
 
-function postMove(m: PlannedMove) {
+function postMove(m: PlannedMove, quantity: number) {
   return api("/api/moves", {
     method: "POST",
-    body: { itemId: m.itemId, fromLocationId: m.from.id, toLocationId: m.to.id, quantity: m.quantity },
+    body: { itemId: m.itemId, fromLocationId: m.from.id, toLocationId: m.to.id, quantity },
   });
+}
+
+/** A typed quantity if it's a whole number from 1 to max, otherwise null. */
+function parseQty(value: string, max: number) {
+  if (!/^\d+$/.test(value)) return null;
+  const n = Number(value);
+  return n >= 1 && n <= max ? n : null;
 }
 
 function setOrderInstead(itemId: number, locationId: number, orderInstead: boolean) {
@@ -186,17 +190,43 @@ function SkippedList({ skipped, onChanged }: { skipped: Skipped[]; onChanged: ()
 function PickupCard({ pickup, onMoved }: { pickup: Pickup; onMoved: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Quantities someone typed over the suggestion, by move key.
+  const [typed, setTyped] = useState<Record<string, string>>({});
   const all = pickup.drops.flatMap((d) => d.moves);
+  const text = (m: PlannedMove) => typed[m.key] ?? String(m.quantity);
+  const raw = (m: PlannedMove) => (/^\d+$/.test(text(m)) ? Number(text(m)) : 0);
+  // The same item can go to several places; together they can't take more than is here.
+  const others = (m: PlannedMove) =>
+    all.filter((o) => o.itemId === m.itemId && o.key !== m.key).reduce((n, o) => n + raw(o), 0);
+  const maxFor = (m: PlannedMove) => Math.floor(m.from.quantity + 1e-9) - others(m);
+  const qty = (m: PlannedMove) => parseQty(text(m), maxFor(m));
+  const sum = (moves: PlannedMove[]) => moves.reduce((n, m) => n + (qty(m) ?? 0), 0);
+  const invalid = all.filter((m) => qty(m) === null);
+
+  const setText = (m: PlannedMove, value: string) => {
+    if (value === "" || /^\d+$/.test(value)) setTyped((t) => ({ ...t, [m.key]: value }));
+  };
+  const forget = (keys: string[]) =>
+    setTyped((t) => Object.fromEntries(Object.entries(t).filter(([k]) => !keys.includes(k))));
 
   const markAll = async () => {
+    if (invalid.length) {
+      setError(`Fix the quantity for ${invalid.map((m) => m.itemName).join(", ")} first`);
+      return;
+    }
     if (!window.confirm(`Mark all ${pickup.count} moves from ${pickup.name} as done?`)) return;
     setBusy(true);
     setError(null);
+    const done: string[] = [];
     try {
-      for (const m of all) await postMove(m);
+      for (const m of all) {
+        await postMove(m, qty(m)!);
+        done.push(m.key);
+      }
     } catch (e) {
       setError((e as Error).message);
     }
+    forget(done);
     setBusy(false);
     onMoved();
   };
@@ -208,7 +238,7 @@ function PickupCard({ pickup, onMoved }: { pickup: Pickup; onMoved: () => void }
           <span className="field-label">Collect from</span>
           <h3 className="card-title">{pickup.name}</h3>
           <p className="subtle">
-            {pickup.count} {pickup.count === 1 ? "item" : "items"} · {units(pickup.units)} · to {pickup.drops.length}{" "}
+            {pickup.count} {pickup.count === 1 ? "item" : "items"} · {units(sum(all))} · to {pickup.drops.length}{" "}
             {pickup.drops.length === 1 ? "location" : "locations"}
           </p>
         </div>
@@ -223,11 +253,24 @@ function PickupCard({ pickup, onMoved }: { pickup: Pickup; onMoved: () => void }
           <div className="pick-drop-head">
             <span className="move-arrow" aria-hidden>→</span>
             <b>{d.name}</b>
-            <small>{units(d.moves.reduce((n, m) => n + m.quantity, 0))}</small>
+            <small>{units(sum(d.moves))}</small>
           </div>
           <ul className="pick-rows">
             {d.moves.map((m) => (
-              <MoveRow key={m.key} move={m} disabled={busy} onMoved={onMoved} />
+              <MoveRow
+                key={m.key}
+                move={m}
+                text={text(m)}
+                quantity={qty(m)}
+                max={maxFor(m)}
+                leftHere={m.from.quantity - raw(m) - others(m)}
+                onText={(v) => setText(m, v)}
+                disabled={busy}
+                onDone={() => {
+                  forget([m.key]);
+                  onMoved();
+                }}
+              />
             ))}
           </ul>
         </div>
@@ -238,12 +281,26 @@ function PickupCard({ pickup, onMoved }: { pickup: Pickup; onMoved: () => void }
 
 function MoveRow({
   move: m,
+  text,
+  quantity,
+  max,
+  leftHere,
+  onText,
   disabled,
-  onMoved,
+  onDone,
 }: {
   move: PlannedMove;
+  /** What's in the quantity box (defaults to the suggestion). */
+  text: string;
+  /** The parsed quantity, or null if it can't be moved. */
+  quantity: number | null;
+  /** Most that can go on this row, given the other rows for this item. */
+  max: number;
+  /** What the pickup location keeps after every move of this item from it. */
+  leftHere: number;
+  onText: (value: string) => void;
   disabled: boolean;
-  onMoved: () => void;
+  onDone: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -253,30 +310,65 @@ function MoveRow({
     setError(null);
     try {
       await action();
-      onMoved();
+      onDone();
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
     }
   };
-  const move = () => run(() => postMove(m));
+  const move = () => {
+    if (quantity === null) {
+      setError(
+        max < 1
+          ? `${m.from.name} has nothing left after the other ${m.itemName} moves`
+          : `Enter a whole number from 1 to ${max}`,
+      );
+      return;
+    }
+    run(() => postMove(m, quantity));
+  };
+  const q = quantity ?? 0;
+  const changed = text !== String(m.quantity);
+  const belowPar = leftHere < m.from.par - 1e-9;
   const skip = () => run(() => setOrderInstead(m.itemId, m.to.id, true));
 
   return (
     <li className="pick-row">
-      <span className="pick-qty">{m.quantity}</span>
+      <div className="pick-qty-box">
+        <input
+          className={`pick-qty${quantity === null ? " invalid" : ""}`}
+          type="text"
+          inputMode="numeric"
+          value={text}
+          onChange={(e) => onText(e.target.value)}
+          onFocus={(e) => e.target.select()}
+          disabled={busy || disabled}
+          aria-label={`Quantity of ${m.itemName} to move to ${m.to.name} (suggested ${m.quantity})`}
+        />
+        {changed && (
+          <button
+            type="button"
+            className="pick-qty-reset"
+            onClick={() => onText(String(m.quantity))}
+            title="Back to the suggested quantity"
+          >
+            sugg. {m.quantity}
+          </button>
+        )}
+      </div>
       <div className="pick-item">
         <b>
           <span aria-hidden>{categoryIcon(m.category)}</span> {m.itemName}
         </b>
         <small>
-          <span>
-            Here {formatQty(m.from.quantity)} → {formatQty(m.from.quantity - m.quantity)} / par{" "}
+          <span className={belowPar ? "warn" : undefined}>
+            Here {formatQty(m.from.quantity)} → {formatQty(Math.max(0, leftHere))} / par{" "}
             {formatQty(m.from.par)}
+            {belowPar && " · below par"}
           </span>
           <span className="sep"> · </span>
           <span>
-            There {formatQty(m.to.quantity)} → {formatQty(m.to.quantity + m.quantity)} / par{" "}
+            There {formatQty(m.to.quantity)} → {formatQty(m.to.quantity + q)} / par{" "}
             {formatQty(m.to.par)}
           </span>
         </small>
@@ -296,7 +388,7 @@ function MoveRow({
           className="btn btn-success btn-sm"
           onClick={move}
           disabled={busy || disabled}
-          aria-label={`Mark ${m.quantity} ${m.itemName} moved to ${m.to.name}`}
+          aria-label={`Mark ${q} ${m.itemName} moved to ${m.to.name}`}
         >
           {busy ? "…" : "✓ Moved"}
         </button>
